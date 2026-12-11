@@ -12,6 +12,7 @@ Rails.application.routes.draw do
       resources :merchants, only: :create # POST /api/v1/merchants
       resource :merchant, only: :show     # GET  /api/v1/merchant (singular: "me")
       resources :api_keys, only: %i[index create destroy]
+      resources :payments, only: %i[index show create]
     end
   end
 
