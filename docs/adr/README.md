@@ -6,6 +6,8 @@ An ADR records one significant decision: the problem, what we chose, what we rej
 |---|---|---|
 | [0001](0001-api-key-authentication.md) | API key authentication for merchants | Accepted |
 | [0002](0002-uuidv7-primary-keys.md) | UUIDv7 primary keys | Accepted |
+| [0003](0003-payment-idempotency.md) | Payment idempotency and references | Accepted |
+| [0004](0004-money-representation.md) | Money as integer minor units | Accepted |
 
 ## Format
 
