@@ -8,6 +8,12 @@ module ErrorRendering
   extend ActiveSupport::Concern
 
   included do
+    # Raised by scoped finds such as Current.merchant.api_keys.find(id).
+    # The message never says whether the record exists for someone else.
+    rescue_from ActiveRecord::RecordNotFound do
+      render_error :not_found, code: "not_found", message: "The requested resource was not found."
+    end
+
     rescue_from ActionController::ParameterMissing do
       render_error :bad_request, code: "bad_request", message: "The request body is missing required fields."
     end

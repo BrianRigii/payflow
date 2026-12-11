@@ -21,7 +21,10 @@ module Api
         # Saves merchant and key in one transaction: a merchant without a
         # key could never authenticate, so both are created or neither.
         if merchant.save
-          render json: { data: merchant_json(merchant).merge(api_key: new_api_key_json(api_key)) },
+          render json: {
+                   data: MerchantSerializer.render(merchant)
+                           .merge(api_key: ApiKeySerializer.render(api_key, include_token: true))
+                 },
                  status: :created
         else
           render_validation_errors(merchant)
@@ -34,7 +37,7 @@ module Api
       end
 
       def show
-        render json: { data: merchant_json(Current.merchant) }
+        render json: { data: MerchantSerializer.render(Current.merchant) }
       end
 
       private
@@ -44,15 +47,6 @@ module Api
       # A flat JSON body is wrapped under "merchant" automatically.
       def merchant_params
         params.expect(merchant: [ :name, :email ])
-      end
-
-      def merchant_json(merchant)
-        merchant.slice(:id, :name, :email, :status, :created_at)
-      end
-
-      # The only response that ever contains a raw key.
-      def new_api_key_json(api_key)
-        api_key.slice(:id, :name, :token_hint).merge(token: api_key.token)
       end
     end
   end

@@ -12,8 +12,26 @@ class Merchant < ApplicationRecord
   # canonical form the unique index stores.
   normalizes :email, with: ->(email) { email.strip.downcase }
 
+  class LastActiveKeyError < StandardError; end
+
   validates :name, presence: true, length: { maximum: 100 }
   validates :email, presence: true,
                     format: { with: URI::MailTo::EMAIL_REGEXP },
                     uniqueness: true
+
+  # Revoking the last active key would lock the merchant out for good
+  # (there is no recovery flow), so it is refused.
+  #
+  # with_lock (SELECT ... FOR UPDATE on this merchant's row) serialises
+  # revocations per merchant: without it, two simultaneous requests could
+  # each see "another key is still active" and revoke the last two keys.
+  def revoke_api_key!(api_key)
+    with_lock do
+      if !api_key.revoked? && api_keys.active.where.not(id: api_key.id).none?
+        raise LastActiveKeyError
+      end
+
+      api_key.revoke!
+    end
+  end
 end

@@ -11,6 +11,7 @@ Rails.application.routes.draw do
     namespace :v1 do
       resources :merchants, only: :create # POST /api/v1/merchants
       resource :merchant, only: :show     # GET  /api/v1/merchant (singular: "me")
+      resources :api_keys, only: %i[index create destroy]
     end
   end
 
