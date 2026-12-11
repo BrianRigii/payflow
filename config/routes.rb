@@ -5,6 +5,15 @@ Rails.application.routes.draw do
   # Can be used by load balancers and uptime monitors to verify that the app is live.
   get "up" => "rails/health#show", as: :rails_health_check
 
+  # Versioned in the URL so v2 can change contracts without breaking
+  # merchants still integrated against v1.
+  namespace :api do
+    namespace :v1 do
+      resources :merchants, only: :create # POST /api/v1/merchants
+      resource :merchant, only: :show     # GET  /api/v1/merchant (singular: "me")
+    end
+  end
+
   # Defines the root path route ("/")
   # root "posts#index"
 end
