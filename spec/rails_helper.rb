@@ -67,6 +67,11 @@ RSpec.configure do |config|
 
   # Filter lines from Rails gems in backtraces.
   config.filter_rails_from_backtrace!
+
+  # build(:merchant) instead of FactoryBot.build(:merchant)
+  config.include FactoryBot::Syntax::Methods
+  # travel_to / freeze_time for time-dependent behaviour
+  config.include ActiveSupport::Testing::TimeHelpers
   # arbitrary gems may also be filtered via:
   # config.filter_gems_from_backtrace("gem name")
 end

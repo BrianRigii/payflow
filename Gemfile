@@ -36,4 +36,7 @@ group :development, :test do
 
   # Testing framework [https://github.com/rspec/rspec-rails]
   gem "rspec-rails", "~> 8.1"
+
+  # Test data builders; generators create spec/factories files [https://github.com/thoughtbot/factory_bot_rails]
+  gem "factory_bot_rails", "~> 6.5"
 end

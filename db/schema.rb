@@ -10,9 +10,22 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_131217) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_131659) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "api_keys", id: :uuid, default: -> { "uuidv7()" }, force: :cascade do |t|
+    t.uuid "merchant_id", null: false
+    t.string "name", null: false
+    t.string "token_digest", null: false
+    t.string "token_hint", null: false
+    t.datetime "last_used_at"
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["merchant_id"], name: "index_api_keys_on_merchant_id"
+    t.index ["token_digest"], name: "index_api_keys_on_token_digest", unique: true
+  end
 
   create_table "merchants", id: :uuid, default: -> { "uuidv7()" }, force: :cascade do |t|
     t.string "name", null: false
@@ -23,4 +36,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_131217) do
     t.index ["email"], name: "index_merchants_on_email", unique: true
     t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'suspended'::character varying]::text[])", name: "merchants_status_check"
   end
+
+  add_foreign_key "api_keys", "merchants"
 end
