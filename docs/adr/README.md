@@ -1,0 +1,12 @@
+# Architecture Decision Records
+
+An ADR records one significant decision: the problem, what we chose, what we rejected, and what it costs us. ADRs are never edited after acceptance; a changed decision gets a new ADR that supersedes the old one, so the history of our reasoning stays intact.
+
+| # | Title | Status |
+|---|---|---|
+| [0001](0001-api-key-authentication.md) | API key authentication for merchants | Accepted |
+| [0002](0002-uuidv7-primary-keys.md) | UUIDv7 primary keys | Accepted |
+
+## Format
+
+Each record uses these sections: **Status** (Proposed, Accepted, Superseded by NNNN), **Context**, **Decision**, **Alternatives considered**, **Consequences**. File names are `NNNN-short-title.md`, numbered in order of decision.
