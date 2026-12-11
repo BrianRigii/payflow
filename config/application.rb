@@ -40,5 +40,12 @@ module Payflow
     # Middleware like session, flash, cookies can be added back manually.
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
+
+    # New tables get uuid primary keys and uuid foreign keys (ADR 0002).
+    # Each create_table migration must still set default: -> { "uuidv7()" }
+    # because Rails' own uuid default is gen_random_uuid() (UUIDv4).
+    config.generators do |g|
+      g.orm :active_record, primary_key_type: :uuid
+    end
   end
 end
