@@ -1,0 +1,5 @@
+# .ruby-version is the single source of truth for the Ruby version: mise,
+# Docker and CI all read it. Current mise versions ignore such "idiomatic"
+# version files unless the tool is listed here.
+[settings]
+idiomatic_version_file_enable_tools = ["ruby"]
