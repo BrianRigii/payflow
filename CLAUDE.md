@@ -356,5 +356,5 @@ Decisions made during environment setup. Record significant ones as ADRs once `d
 - **Toolchain:** Ruby 4.0.10 managed by mise (pinned in `.ruby-version`); Rails 8.1.4.1.
 - **Local database (Milestone 1):** native PostgreSQL 18 via apt, peer authentication, role `johnbrian` with CREATEDB (not superuser). Docker Compose replaces it from Milestone 2; RDS in AWS. Keep PostgreSQL major version 18 across all three.
 - **App generated with:** `rails new . --api -d postgresql --skip-test --skip-solid --skip-kamal --skip-thruster --skip-active-storage --skip-action-mailbox --skip-action-text --skip-action-cable`.
-- **Open decision:** background job backend (Solid Queue vs Sidekiq + Redis). Decide via ADR when payment processing begins; do not switch silently.
+- **Background jobs and cache (ADR 0005, decided 2026-12-13):** Solid Queue with its tables in the main database, so a payment and its job commit atomically; `enqueue_after_transaction_commit` stays `false`. Redis is the shared Rails cache (rate limiting); ElastiCache in AWS. Implemented in Milestone 2 with Docker Compose; Redis is never installed natively.
 - **Learning notes:** a living Claude Doc, "PayFlow — Learning notes & interview prep", is updated after each significant step and milestone.
