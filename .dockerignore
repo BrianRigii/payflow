@@ -33,3 +33,10 @@
 # Ignore Docker-related files
 /.dockerignore
 /Dockerfile*
+
+# Not needed at runtime: tests, docs and local tooling config.
+/spec
+/docs
+/.claude
+/CLAUDE.md
+/mise.toml
