@@ -29,6 +29,9 @@ Rails.application.configure do
   # (have_enqueued_job). Specs that need the real queue tables switch adapters.
   config.active_job.queue_adapter = :test
 
+  # No simulated network delay in tests.
+  config.x.simulated_provider_latency = 0
+
   # Render exception templates for rescuable exceptions and raise for other exceptions.
   config.action_dispatch.show_exceptions = :rescuable
 

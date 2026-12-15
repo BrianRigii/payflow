@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_115621) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_120718) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -61,6 +61,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_115621) do
     t.check_constraint "amount_minor > 0", name: "payments_amount_positive"
     t.check_constraint "currency::text ~ '^[A-Z]{3}$'::text", name: "payments_currency_format"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'processing'::character varying::text, 'succeeded'::character varying::text, 'failed'::character varying::text])", name: "payments_status_check"
+  end
+
+  create_table "simulated_provider_charges", id: :uuid, default: -> { "uuidv7()" }, force: :cascade do |t|
+    t.string "reference", null: false
+    t.bigint "amount_minor", null: false
+    t.string "currency", limit: 3, null: false
+    t.string "outcome"
+    t.string "decline_code"
+    t.string "provider_reference"
+    t.datetime "decided_at"
+    t.integer "request_count", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["provider_reference"], name: "index_simulated_provider_charges_on_provider_reference", unique: true
+    t.index ["reference"], name: "index_simulated_provider_charges_on_reference", unique: true
+    t.check_constraint "outcome IS NULL OR (outcome::text = ANY (ARRAY['approved'::character varying, 'declined'::character varying]::text[]))", name: "simulated_provider_charges_outcome_check"
   end
 
   create_table "solid_queue_batch_executions", force: :cascade do |t|

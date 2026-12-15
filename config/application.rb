@@ -51,5 +51,9 @@ module Payflow
     # Background jobs are rows in the main database, processed by bin/jobs
     # (ADR 0005). Tests override this with the :test adapter.
     config.active_job.queue_adapter = :solid_queue
+
+    # How long each simulated provider call waits, like a network round trip
+    # (ADR 0007). Tests set it to 0.
+    config.x.simulated_provider_latency = ENV.fetch("SIMULATED_PROVIDER_LATENCY_MS", "300").to_i / 1000.0
   end
 end
