@@ -41,35 +41,44 @@ The full picture, with diagrams, is in [docs/architecture.md](docs/architecture.
 
 ## Running locally
 
-These steps run PayFlow directly on a Linux machine. From Milestone 2, Docker Compose replaces them.
+Ruby runs on your machine; PostgreSQL 18 and Valkey 9.1 run in Docker Compose. Configuration lives in a git-ignored `.env` file, which both Compose and mise read.
 
 ### Prerequisites
 
-- [mise](https://mise.jdx.dev/) to install the Ruby version pinned in `.ruby-version`
-- PostgreSQL 18, plus the `libpq-dev` and `libyaml-dev` headers for native gems
+- [mise](https://mise.jdx.dev/) to install the Ruby version pinned in `.ruby-version`, with `mise activate` set up in your shell
+- Docker Engine with the Compose plugin
+- The `libpq-dev` and `libyaml-dev` headers for native gems
 
 On Ubuntu:
 
 ```bash
-sudo apt install postgresql libpq-dev libyaml-dev
+sudo apt install libpq-dev libyaml-dev
 ```
+
+If PostgreSQL is installed natively, stop it so the container can use port 5432: `sudo systemctl disable --now postgresql`.
 
 ### Setup
 
 ```bash
 git clone <repository-url> payflow && cd payflow
 
+# Create .env and replace each "change-me" with a generated password
+# (openssl rand -hex 24). .env is git-ignored; never commit it.
+cp .env.example .env
+
 # Install Ruby 4.0.10 from .ruby-version. mise asks you to trust the
-# project's mise.toml before applying its settings.
+# project's mise.toml before applying its settings (including loading .env).
 mise trust
 mise install
 
-# Let your Linux user create databases (local peer authentication; no password).
-sudo -u postgres createuser --createdb "$USER"
+# Start PostgreSQL and Valkey and wait until both pass their health checks.
+docker compose up -d --wait
 
 # Install gems and create the development and test databases.
 bin/setup --skip-server
 ```
+
+`docker compose down` stops the containers and keeps the database volume. `docker compose down -v` also **deletes all local data**.
 
 ### Run the server
 

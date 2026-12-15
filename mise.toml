@@ -3,3 +3,9 @@
 # version files unless the tool is listed here.
 [settings]
 idiomatic_version_file_enable_tools = ["ruby"]
+
+# Load .env into the environment of every command run in this project, so Ruby
+# on the laptop sees the same settings Docker Compose uses. Copy .env.example
+# to .env first; .env is git-ignored.
+[env]
+_.file = ".env"

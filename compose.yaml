@@ -1,0 +1,59 @@
+# PayFlow local stack. Values like ${DATABASE_PASSWORD} are read from .env
+# (copy .env.example to .env). Compose reads .env automatically for these
+# substitutions; mise loads the same file for Ruby running on the laptop.
+name: payflow
+
+services:
+  db:
+    image: postgres:18 # Keep the major version in step with RDS (CLAUDE.md, section 11).
+    environment:
+      # The image creates this superuser on first start. It is for
+      # administration only; the app connects as the role below.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      # Read by docker/postgres/init/01-create-app-role.sh.
+      APP_DB_USER: ${DATABASE_USERNAME:?set DATABASE_USERNAME in .env}
+      APP_DB_PASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD in .env}
+    volumes:
+      # Postgres 18 images keep data under /var/lib/postgresql/18/docker and
+      # declare their volume at /var/lib/postgresql. Mounting the old path
+      # (/var/lib/postgresql/data) would leave the data in a throwaway layer.
+      - pg_data:/var/lib/postgresql
+      # Scripts here run only when the data directory is empty (first start).
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      # 127.0.0.1 only: reachable from this laptop, not from the network.
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      # -h 127.0.0.1 checks over TCP. During first-start initialisation the
+      # image runs a temporary server on the Unix socket only, so a socket
+      # check would report "ready" before the real server is up.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+
+  cache:
+    image: valkey/valkey:9.1-alpine # ElastiCache's newest Valkey; see ADR 0006.
+    # A cache holds nothing we can't rebuild, so persistence is off and the
+    # memory is capped; the least recently used keys are evicted when full.
+    command:
+      - valkey-server
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 128mb
+      - --maxmemory-policy
+      - allkeys-lru
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pg_data:
