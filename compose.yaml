@@ -14,6 +14,8 @@ x-app: &app
     DATABASE_URL: postgres://${DATABASE_USERNAME}:${DATABASE_PASSWORD}@db:5432/payflow_production
     REDIS_URL: redis://cache:6379/0
     SECRET_KEY_BASE: ${SECRET_KEY_BASE:?set SECRET_KEY_BASE in .env}
+    # Simulated provider delay in ms; raise it to catch jobs mid-call in drills.
+    SIMULATED_PROVIDER_LATENCY_MS: ${SIMULATED_PROVIDER_LATENCY_MS:-300}
 
 services:
   # Runs pending migrations once, then exits. web waits for it to succeed, so

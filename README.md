@@ -9,7 +9,7 @@ PayFlow is fictional. No real money moves; payment providers are simulated.
 | Milestone | Scope | Status |
 |---|---|---|
 | 1. Rails application | Merchant authentication, payments API, tests, architecture docs | Complete |
-| 2. Docker | Dockerfile, Docker Compose, Solid Queue worker, Valkey, payment processing | In progress |
+| 2. Docker | Dockerfile, Docker Compose, Solid Queue worker, Valkey, payment processing | Built; in review |
 | 3. AWS and Terraform | VPC, subnets, security groups, reusable modules, remote state | Planned |
 | 4. Cloud deployment | ECR, ECS Fargate, ALB, RDS, ElastiCache, Secrets Manager | Planned |
 | 5. CI/CD | GitHub Actions: test, build, push to ECR, deploy to ECS | Planned |

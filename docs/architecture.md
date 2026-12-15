@@ -269,6 +269,19 @@ Dependency failures are reported per request instead:
 
 Monitoring in Milestone 6 alerts on the 5xx rate and on database metrics, which is where a database outage should be detected.
 
+### Failure modes
+
+Each row was tested in Docker Compose during Milestone 2. `SIMULATED_PROVIDER_LATENCY_MS` slows the simulated provider so a drill can catch a job mid-call.
+
+| Failure | What happens | Recovery |
+|---|---|---|
+| Database unreachable | Requests that need it return JSON 503 with `Retry-After`; `/up` stays 200 | Automatic when it returns; connections reconnect without restarting `web` |
+| Valkey unreachable | Cache reads miss; rate limiting fails open; the error is logged | Automatic when it returns |
+| Provider timeout or outage | `ProcessPaymentJob` retries 5 times with growing waits | Automatic; if retries run out, the sweeper re-enqueues every 15 minutes and reports after 30 |
+| Worker stopped gracefully (SIGTERM: deploy, scale-in, `docker compose down`) | Stops claiming, waits up to 5 s (`shutdown_timeout`), then **releases** unfinished jobs | Automatic: released jobs run again on the next worker; each payment is still charged once |
+| Worker killed (SIGKILL, out of memory, lost host; exit code 137) | Its claimed jobs stay claimed by a dead process. About 5 minutes after the last heartbeat, a supervisor **marks them failed** (`ProcessPrunedError`); Solid Queue does **not** retry them | The sweeper re-enqueues the payment once it is overdue (15 minutes in `processing`). In the drill: killed 12:37, jobs failed 12:43, swept 12:55, succeeded 12:55, charged once: about **18 minutes** end to end |
+| Two or more workers | Jobs are claimed with `FOR UPDATE SKIP LOCKED`, so each runs on one worker | Not a failure: 20 concurrent payments split 11 / 9 across two workers, each charged once |
+
 ## Code map
 
 | Path | Contents |
@@ -289,6 +302,7 @@ Monitoring in Milestone 6 alerts on the 5xx rate and on database metrics, which 
 
 | Item | Plan |
 |---|---|
+| A worker crash delays its payments by up to about 20 minutes | Solid Queue fails, rather than retries, jobs claimed by a killed process; the sweeper recovers them. Shorter recovery would need retrying `ProcessPrunedError` failures, or a lower sweep threshold |
 | Payments that exhaust their retries stay `processing` | The sweeper retries and reports them; the reconciliation module will resolve them against the provider's records ([ADR 0007](adr/0007-payment-processing.md)) |
 | `request.remote_ip` behind a load balancer | Trusted proxy configuration with the ALB in Milestone 4 |
 | Test-mode keys only (`pf_test_`) | Live mode deferred while all processing is simulated |
