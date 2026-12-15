@@ -8,7 +8,8 @@ An ADR records one significant decision: the problem, what we chose, what we rej
 | [0002](0002-uuidv7-primary-keys.md) | UUIDv7 primary keys | Accepted |
 | [0003](0003-payment-idempotency.md) | Payment idempotency and references | Accepted |
 | [0004](0004-money-representation.md) | Money as integer minor units | Accepted |
-| [0005](0005-background-jobs-and-cache.md) | Solid Queue for background jobs, Redis for the shared cache | Accepted |
+| [0005](0005-background-jobs-and-cache.md) | Solid Queue for background jobs, Redis for the shared cache | Accepted (engine set by 0006) |
+| [0006](0006-valkey-cache-engine.md) | Valkey 9.1 as the cache engine | Accepted |
 
 ## Format
 

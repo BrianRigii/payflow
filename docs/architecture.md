@@ -219,7 +219,7 @@ Business rules are enforced in the model for clear errors and in the database fo
 | Item | Plan |
 |---|---|
 | Payments stay `pending` | Simulated provider, Solid Queue worker, retries and a stuck-payment sweeper in Milestone 2 ([ADR 0005](adr/0005-background-jobs-and-cache.md)) |
-| Rate limits are counted per process | Redis as the shared cache in Milestone 2; ElastiCache in Milestone 4 |
+| Rate limits are counted per process | Valkey (Redis-compatible) as the shared cache in Milestone 2; ElastiCache for Valkey in Milestone 4 |
 | `request.remote_ip` behind a load balancer | Trusted proxy configuration with the ALB in Milestone 4 |
 | Test-mode keys only (`pf_test_`) | Live mode deferred while all processing is simulated |
 | Webhooks, ledger, reconciliation, audit logging | Later application modules from the project brief |
