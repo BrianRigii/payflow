@@ -9,7 +9,18 @@
 #     priority: 2
 #     schedule: at 5am every day
 
+# Re-enqueues payments that should have settled, and reports long-stuck
+# ones (ADR 0007). Runs wherever bin/jobs runs its scheduler.
+sweep_stuck_payments: &sweep_stuck_payments
+  class: SweepStuckPaymentsJob
+  queue: payments
+  schedule: every 5 minutes
+
+development:
+  sweep_stuck_payments: *sweep_stuck_payments
+
 production:
+  sweep_stuck_payments: *sweep_stuck_payments
   clear_solid_queue_finished_jobs:
     command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
     schedule: every hour at minute 12

@@ -102,7 +102,7 @@ docker compose --profile app down     # keeps the database volume
 
 ```bash
 bin/ci                                # everything below, in order
-bundle exec rspec                     # 149 examples
+bundle exec rspec                     # 160 examples
 bin/rubocop                           # style
 bin/brakeman                          # static security analysis
 bin/bundler-audit                     # gems with known vulnerabilities

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_121010) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_123040) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -55,6 +55,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_121010) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "provider_reference"
+    t.datetime "last_swept_at"
+    t.index ["created_at"], name: "index_payments_unsettled_on_created_at", where: "((status)::text = ANY ((ARRAY['pending'::character varying, 'processing'::character varying])::text[]))"
     t.index ["merchant_id", "id"], name: "index_payments_on_merchant_id_and_id"
     t.index ["merchant_id", "idempotency_key"], name: "index_payments_on_merchant_id_and_idempotency_key", unique: true
     t.index ["merchant_id", "merchant_reference"], name: "index_payments_on_merchant_id_and_merchant_reference"

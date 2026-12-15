@@ -186,6 +186,7 @@ sequenceDiagram
 - **No double charges.** The payment `reference` is the provider's idempotency key: a retried charge, including one whose first response was lost, returns the original charge.
 - **No lock during the network call.** The payment row is locked only for the short state changes before and after the provider call.
 - **Retries run out:** the payment stays `processing` and the error is reported through `Rails.error`. It is never failed automatically, because the money may have moved.
+- **The sweeper.** `SweepStuckPaymentsJob` runs every 5 minutes from `config/recurring.yml`. It re-enqueues payments `pending` for over 5 minutes or `processing` for over 15 (longer than a full retry chain), at most once per payment every 15 minutes (`last_swept_at`), and reports those stuck for over 30 minutes with their id and reference. A partial index on unsettled payments keeps the query off settled rows.
 
 The simulated provider's outcome depends on the amount's last two minor-unit digits:
 
@@ -278,16 +279,17 @@ Monitoring in Milestone 6 alerts on the 5xx rate and on database metrics, which 
 | `app/controllers/api/v1/` | `merchants`, `api_keys` and `payments` controllers |
 | `app/models/` | `Merchant`, `ApiKey`, `Payment`, `Current`; `PaymentProvider` and its simulator, `SimulatedProviderCharge` |
 | `app/jobs/process_payment_job.rb` | Charges a payment and records the outcome |
+| `app/jobs/sweep_stuck_payments_job.rb`, `config/recurring.yml` | Re-enqueues and reports stuck payments every 5 minutes |
 | `app/serializers/` | Response field allow-lists |
 | `config/routes.rb` | The `/api/v1` namespace |
 | `db/migrate/`, `db/schema.rb` | Tables, indexes and constraints |
-| `spec/models/`, `spec/requests/`, `spec/jobs/` | 149 examples covering rules, HTTP behaviour, transactional enqueueing and payment processing |
+| `spec/models/`, `spec/requests/`, `spec/jobs/` | 160 examples covering rules, HTTP behaviour, transactional enqueueing and payment processing |
 
 ## Known limitations and next steps
 
 | Item | Plan |
 |---|---|
-| Payments that exhaust their retries stay `processing` | Stuck-payment sweeper in Milestone 2 ([ADR 0007](adr/0007-payment-processing.md)); resolution by the reconciliation module later |
+| Payments that exhaust their retries stay `processing` | The sweeper retries and reports them; the reconciliation module will resolve them against the provider's records ([ADR 0007](adr/0007-payment-processing.md)) |
 | `request.remote_ip` behind a load balancer | Trusted proxy configuration with the ALB in Milestone 4 |
 | Test-mode keys only (`pf_test_`) | Live mode deferred while all processing is simulated |
 | Webhooks, ledger, reconciliation, audit logging | Later application modules from the project brief |
