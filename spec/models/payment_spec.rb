@@ -233,5 +233,53 @@ RSpec.describe Payment, type: :model do
 
       expect(payment.reference).to eq("PF0000000001")
     end
+
+    describe "enqueueing ProcessPaymentJob (ADR 0007)" do
+      it "enqueues processing for a new payment" do
+        payment = nil
+
+        expect { payment, = create_payment }.to have_enqueued_job(ProcessPaymentJob).exactly(:once)
+        expect(ProcessPaymentJob).to have_been_enqueued.with(payment).on_queue("payments")
+      end
+
+      it "does not enqueue again for a replayed request" do
+        create_payment
+
+        expect { create_payment }.not_to have_enqueued_job(ProcessPaymentJob)
+      end
+
+      it "does not enqueue when the payment is invalid" do
+        expect { create_payment(attributes: params.merge(currency: "EUR")) }
+          .to raise_error(ActiveRecord::RecordInvalid)
+        expect(ProcessPaymentJob).not_to have_been_enqueued
+      end
+
+      it "enqueues once when a reference collision forces a second insert" do
+        existing = create(:payment)
+        allow(described_class).to receive(:generate_reference).and_return(existing.reference, "PF0000000001")
+
+        expect { create_payment }.to have_enqueued_job(ProcessPaymentJob).exactly(:once)
+      end
+
+      context "with the Solid Queue adapter" do
+        around do |example|
+          original = ActiveJob::Base.queue_adapter
+          ActiveJob::Base.queue_adapter = :solid_queue
+          example.run
+        ensure
+          ActiveJob::Base.queue_adapter = original
+        end
+
+        it "rolls back the job together with the payment" do
+          ActiveRecord::Base.transaction(requires_new: true) do
+            create_payment
+            raise ActiveRecord::Rollback
+          end
+
+          expect(Payment.count).to eq(0)
+          expect(SolidQueue::Job.where(class_name: "ProcessPaymentJob")).to be_empty
+        end
+      end
+    end
   end
 end

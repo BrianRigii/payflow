@@ -84,11 +84,19 @@ class Payment < ApplicationRecord
 
   # requires_new: a failed INSERT rolls back only its own savepoint, so
   # the caller's transaction (if any) stays usable for the retry/lookup.
+  #
+  # The processing job is enqueued in the same transaction as the INSERT:
+  # with Solid Queue in the main database (ADR 0005), the payment and its
+  # job commit together or not at all. Replays never reach this method, so
+  # they never enqueue a second job (ADR 0007).
   def self.insert_with_unique_reference!(payment)
     attempts = 0
     begin
       attempts += 1
-      transaction(requires_new: true) { payment.save! }
+      transaction(requires_new: true) do
+        payment.save!
+        ProcessPaymentJob.perform_later(payment)
+      end
     rescue ActiveRecord::RecordNotUnique => e
       raise unless e.message.include?("index_payments_on_reference") && attempts < REFERENCE_ATTEMPTS
       payment.reference = generate_reference
@@ -107,12 +115,18 @@ class Payment < ApplicationRecord
     transition_to!("processing", processing_at: Time.current)
   end
 
-  def succeed!
-    transition_to!("succeeded", succeeded_at: Time.current)
+  def succeed!(provider_reference: nil)
+    transition_to!("succeeded", succeeded_at: Time.current, provider_reference: provider_reference)
   end
 
-  def fail!(code:, message:)
-    transition_to!("failed", failed_at: Time.current, failure_code: code, failure_message: message)
+  def fail!(code:, message:, provider_reference: nil)
+    transition_to!("failed", failed_at: Time.current, failure_code: code, failure_message: message,
+                             provider_reference: provider_reference)
+  end
+
+  # succeeded and failed are final: no transition leaves them.
+  def final?
+    succeeded? || failed?
   end
 
   private

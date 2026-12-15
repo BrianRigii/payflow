@@ -102,7 +102,7 @@ docker compose --profile app down     # keeps the database volume
 
 ```bash
 bin/ci                                # everything below, in order
-bundle exec rspec                     # 122 examples
+bundle exec rspec                     # 149 examples
 bin/rubocop                           # style
 bin/brakeman                          # static security analysis
 bin/bundler-audit                     # gems with known vulnerabilities
@@ -140,7 +140,8 @@ IDEM=$(uuidgen)
 curl -s -X POST $API/payments -H "Authorization: Bearer $KEY" \
   -H 'Content-Type: application/json' -H "Idempotency-Key: $IDEM" \
   -d '{"amount_minor": 150000, "currency": "KES", "merchant_reference": "ORDER-42"}'
-# -> 201 Created, status "pending"
+# -> 201 Created, status "pending". A worker processes it within seconds
+#    (needs the worker running: docker compose --profile app up).
 
 # 3. Retry with the same key (as after a timeout): no second payment.
 #    -> 200 OK, header Idempotent-Replayed: true, the same payment
@@ -148,6 +149,8 @@ curl -s -X POST $API/payments -H "Authorization: Bearer $KEY" \
 # 4. List payments. Pass meta.next_cursor as starting_after for the next page.
 curl -s "$API/payments?limit=25" -H "Authorization: Bearer $KEY"
 ```
+
+The simulated provider decides by the amount's last two digits: `…51` and `…52` are declined (`insufficient_funds`, `do_not_honor`), `…53` loses the first response and succeeds on retry, `…54` is unavailable twice and then succeeds, `…55` stays unavailable, and any other amount is approved. See [ADR 0007](docs/adr/0007-payment-processing.md).
 
 ### Responses
 
