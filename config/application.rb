@@ -47,5 +47,9 @@ module Payflow
     config.generators do |g|
       g.orm :active_record, primary_key_type: :uuid
     end
+
+    # Background jobs are rows in the main database, processed by bin/jobs
+    # (ADR 0005). Tests override this with the :test adapter.
+    config.active_job.queue_adapter = :solid_queue
   end
 end

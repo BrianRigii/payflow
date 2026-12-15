@@ -40,3 +40,7 @@ group :development, :test do
   # Test data builders; generators create spec/factories files [https://github.com/thoughtbot/factory_bot_rails]
   gem "factory_bot_rails", "~> 6.5"
 end
+
+gem "solid_queue", "~> 1.7"
+
+gem "redis", "~> 6.1"

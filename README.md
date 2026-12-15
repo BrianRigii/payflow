@@ -9,7 +9,7 @@ PayFlow is fictional. No real money moves; payment providers are simulated.
 | Milestone | Scope | Status |
 |---|---|---|
 | 1. Rails application | Merchant authentication, payments API, tests, architecture docs | Complete |
-| 2. Docker | Dockerfile, Docker Compose, Solid Queue worker, Valkey, payment processing | Next |
+| 2. Docker | Dockerfile, Docker Compose, Solid Queue worker, Valkey, payment processing | In progress |
 | 3. AWS and Terraform | VPC, subnets, security groups, reusable modules, remote state | Planned |
 | 4. Cloud deployment | ECR, ECS Fargate, ALB, RDS, ElastiCache, Secrets Manager | Planned |
 | 5. CI/CD | GitHub Actions: test, build, push to ECR, deploy to ECS | Planned |
@@ -89,11 +89,11 @@ curl -i http://localhost:3000/up      # 200 OK when the app has booted
 
 ### Run the production image
 
-The `app` profile builds the production image and runs it the way ECS will: a one-off `migrate` container, then `web`, configured only by environment variables. Stop `bin/rails server` first; both use port 3000.
+The `app` profile builds the production image and runs it the way ECS will: a one-off `migrate` container, then `web` and the Solid Queue `worker`, configured only by environment variables. Stop `bin/rails server` first; both use port 3000.
 
 ```bash
 docker compose --profile app up -d --build --wait
-docker compose --profile app ps -a    # migrate: Exited (0); web: healthy
+docker compose --profile app ps -a    # migrate: Exited (0); web: healthy; worker: Up
 curl -i http://localhost:3000/up
 docker compose --profile app down     # keeps the database volume
 ```
@@ -102,7 +102,7 @@ docker compose --profile app down     # keeps the database volume
 
 ```bash
 bin/ci                                # everything below, in order
-bundle exec rspec                     # 115 examples
+bundle exec rspec                     # 122 examples
 bin/rubocop                           # style
 bin/brakeman                          # static security analysis
 bin/bundler-audit                     # gems with known vulnerabilities
@@ -185,6 +185,6 @@ Every error has the same shape. Branch on `code`, which is stable; `message` is 
 | `docs/architecture.md` | Application architecture, diagrams, data model |
 | `docs/adr/` | Architecture Decision Records |
 | `Dockerfile` | Multi-stage production image, run as a non-root user |
-| `compose.yaml` | Local stack: PostgreSQL and Valkey; the `app` profile adds `migrate` and `web` |
+| `compose.yaml` | Local stack: PostgreSQL and Valkey; the `app` profile adds `migrate`, `web` and `worker` |
 | `docker/postgres/init/` | Creates the app's non-superuser database role on first start |
 | `.env.example` | Every configuration variable; copy to the git-ignored `.env` |

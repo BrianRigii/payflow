@@ -25,6 +25,10 @@ Rails.application.configure do
   # in spec/rails_helper.rb so tests don't share counters.
   config.cache_store = :memory_store
 
+  # Record enqueued jobs instead of running them, so specs can assert on them
+  # (have_enqueued_job). Specs that need the real queue tables switch adapters.
+  config.active_job.queue_adapter = :test
+
   # Render exception templates for rescuable exceptions and raise for other exceptions.
   config.action_dispatch.show_exceptions = :rescuable
 

@@ -45,6 +45,23 @@ services:
       retries: 3
       start_period: 20s
 
+  # Solid Queue: a supervisor process that runs the workers (execute jobs),
+  # the dispatcher (moves scheduled jobs to ready) and the scheduler
+  # (recurring tasks from config/recurring.yml). It has no HTTP port, so it
+  # has no HTTP health check; each process writes a heartbeat row to
+  # solid_queue_processes instead. On SIGTERM (docker stop, an ECS deploy) it
+  # stops claiming jobs and lets running ones finish; a job that outlives the
+  # shutdown timeout is released back to the queue and runs again, which is
+  # why jobs must be safe to run twice (ADR 0005).
+  worker:
+    <<: *app
+    command: ["./bin/jobs"]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
   db:
     image: postgres:18 # Keep the major version in step with RDS (CLAUDE.md, section 11).
     environment:

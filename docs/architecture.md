@@ -208,6 +208,7 @@ Every process runs from one production image ([Dockerfile](../Dockerfile)), conf
 |---|---|---|
 | `migrate` | `bin/rails db:prepare` | Runs once and exits. `web` starts only after it exits with status 0, so a failed migration stops the rollout. |
 | `web` | `bin/rails server` (Puma) | Long-running; the only service with a published port. |
+| `worker` | `bin/jobs` (Solid Queue) | Long-running supervisor of the job workers, dispatcher and recurring-task scheduler. Each writes a heartbeat to `solid_queue_processes`. On SIGTERM it stops claiming jobs and lets running ones finish. |
 | `db`, `cache` | PostgreSQL 18, Valkey 9.1 | Long-running; reachable only inside the Compose network and on `127.0.0.1`. |
 
 ### Health checks
@@ -218,7 +219,10 @@ It deliberately does not check dependencies. If it did, a short database outage 
 
 Dependency failures are reported per request instead:
 
-- A lost or exhausted database connection returns **503 `service_unavailable`** with `Retry-After: 5`, in the usual JSON error shape, and is reported through `Rails.error` so it reaches the logs and, later, alerting.
+- A lost or exhausted database connection returns **503 `service_unavailable`** with `Retry-After: 5`, in the usual JSON error shape, and is reported through `Rails.error`.
+- If Valkey is unreachable, the cache store reports the error and treats reads as misses. The API keeps working, but rate limiting **fails open**: registrations are not limited until Valkey returns. Availability is chosen over the limit here; Milestone 6 alerts on these errors.
+
+`Rails.error.report` reaches only its subscribers, and a new Rails app has none. [config/initializers/error_log_subscriber.rb](../config/initializers/error_log_subscriber.rb) writes every handled report to the log, tagged with the request id; an error-tracking service can subscribe alongside it.
 - The connection pool reconnects by itself: when the database returns, requests succeed without restarting `web` (verified by stopping and starting the `db` container).
 
 Monitoring in Milestone 6 alerts on the 5xx rate and on database metrics, which is where a database outage should be detected.
@@ -235,14 +239,13 @@ Monitoring in Milestone 6 alerts on the 5xx rate and on database metrics, which 
 | `app/serializers/` | Response field allow-lists |
 | `config/routes.rb` | The `/api/v1` namespace |
 | `db/migrate/`, `db/schema.rb` | Tables, indexes and constraints |
-| `spec/models/`, `spec/requests/` | 115 examples covering rules and HTTP behaviour |
+| `spec/models/`, `spec/requests/` | 122 examples covering rules, HTTP behaviour and transactional enqueueing |
 
 ## Known limitations and next steps
 
 | Item | Plan |
 |---|---|
 | Payments stay `pending` | Simulated provider, Solid Queue worker, retries and a stuck-payment sweeper in Milestone 2 ([ADR 0005](adr/0005-background-jobs-and-cache.md)) |
-| Rate limits are counted per process | Valkey (Redis-compatible) as the shared cache in Milestone 2; ElastiCache for Valkey in Milestone 4 |
 | `request.remote_ip` behind a load balancer | Trusted proxy configuration with the ALB in Milestone 4 |
 | Test-mode keys only (`pf_test_`) | Live mode deferred while all processing is simulated |
 | Webhooks, ledger, reconciliation, audit logging | Later application modules from the project brief |
