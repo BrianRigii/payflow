@@ -13,7 +13,19 @@ class ErrorLogSubscriber
     return unless handled
 
     level = LEVELS.fetch(severity, :error)
-    Rails.logger.public_send(level, "[Rails.error] #{source}: #{error.class}: #{error.message}")
+    Rails.logger.public_send(level, "[Rails.error] #{source}: #{error.class}: #{error.message}#{details(context)}")
+  end
+
+  private
+
+  # Context identifies what was affected (payment_id: ...). Rails also merges
+  # in objects such as the current job or controller; only plain values are
+  # worth a log line.
+  def details(context)
+    pairs = context.filter_map do |key, value|
+      "#{key}=#{value}" if value.is_a?(String) || value.is_a?(Numeric) || value.is_a?(Symbol)
+    end
+    pairs.empty? ? "" : " (#{pairs.join(", ")})"
   end
 end
 

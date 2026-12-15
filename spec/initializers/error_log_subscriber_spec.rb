@@ -24,6 +24,14 @@ RSpec.describe ErrorLogSubscriber do
     subscriber.report(error, handled: true, severity: :error, context: {}, source: "application")
   end
 
+  it "appends simple context values, so the log says which record is affected" do
+    expect(Rails.logger).to receive(:warn)
+      .with("[Rails.error] application: RuntimeError: connection refused (payment_id=0193-abc, attempts=5)")
+
+    subscriber.report(error, handled: true, severity: :warning, source: "application",
+                             context: { payment_id: "0193-abc", attempts: 5, job: Object.new, empty: nil })
+  end
+
   # Unhandled exceptions are already logged with a backtrace by Rails
   # (request errors) and Active Job (job errors); logging them again here
   # would duplicate every entry.
