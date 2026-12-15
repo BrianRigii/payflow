@@ -3,7 +3,48 @@
 # substitutions; mise loads the same file for Ruby running on the laptop.
 name: payflow
 
+# Settings shared by every service that runs the PayFlow image. They run in
+# production mode with configuration from environment variables only, as
+# they will on ECS. Inside this network, Postgres is "db" and Valkey "cache".
+x-app: &app
+  build: .
+  image: payflow:local
+  profiles: [app] # Started only with: docker compose --profile app up
+  environment:
+    DATABASE_URL: postgres://${DATABASE_USERNAME}:${DATABASE_PASSWORD}@db:5432/payflow_production
+    REDIS_URL: redis://cache:6379/0
+    SECRET_KEY_BASE: ${SECRET_KEY_BASE:?set SECRET_KEY_BASE in .env}
+
 services:
+  # Runs pending migrations once, then exits. web waits for it to succeed, so
+  # a failed migration stops the rollout instead of crash-looping web.
+  migrate:
+    <<: *app
+    command: ["./bin/rails", "db:prepare"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    <<: *app
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      # Liveness: /up answers 200 once Rails has booted, without touching the
+      # database (see docs/architecture.md, "Health checks").
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/up"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
+
   db:
     image: postgres:18 # Keep the major version in step with RDS (CLAUDE.md, section 11).
     environment:

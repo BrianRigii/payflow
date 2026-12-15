@@ -17,6 +17,19 @@ module ErrorRendering
     rescue_from ActionController::ParameterMissing do
       render_error :bad_request, code: "bad_request", message: "The request body is missing required fields."
     end
+
+    # The database refused the connection, or every pooled connection stayed
+    # busy past the checkout timeout (both inherit from ConnectionNotEstablished).
+    # 503 + Retry-After tells clients the failure is temporary. Rescuing stops
+    # Rails reporting the exception itself, so report it here: an outage must
+    # still reach the logs and alerting.
+    rescue_from ActiveRecord::ConnectionNotEstablished do |error|
+      Rails.error.report(error, handled: true, severity: :error)
+      response.headers["Retry-After"] = "5"
+      render_error :service_unavailable,
+                   code: "service_unavailable",
+                   message: "The service is temporarily unavailable. Please retry shortly."
+    end
   end
 
   private

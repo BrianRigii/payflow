@@ -87,11 +87,22 @@ bin/rails server
 curl -i http://localhost:3000/up      # 200 OK when the app has booted
 ```
 
+### Run the production image
+
+The `app` profile builds the production image and runs it the way ECS will: a one-off `migrate` container, then `web`, configured only by environment variables. Stop `bin/rails server` first; both use port 3000.
+
+```bash
+docker compose --profile app up -d --build --wait
+docker compose --profile app ps -a    # migrate: Exited (0); web: healthy
+curl -i http://localhost:3000/up
+docker compose --profile app down     # keeps the database volume
+```
+
 ### Run the checks
 
 ```bash
 bin/ci                                # everything below, in order
-bundle exec rspec                     # 111 examples
+bundle exec rspec                     # 115 examples
 bin/rubocop                           # style
 bin/brakeman                          # static security analysis
 bin/bundler-audit                     # gems with known vulnerabilities
@@ -160,6 +171,7 @@ Every error has the same shape. Branch on `code`, which is stable; `message` is 
 | 404 | `not_found` | Unknown id, or a record belonging to another merchant |
 | 422 | `validation_failed`, `idempotency_key_reused`, `last_active_key` | Invalid input or a refused operation |
 | 429 | `rate_limited` | Too many registrations from one IP |
+| 503 | `service_unavailable` | The database is unreachable; retry after the `Retry-After` seconds |
 
 ## Repository guide
 
@@ -172,3 +184,7 @@ Every error has the same shape. Branch on `code`, which is stable; `message` is 
 | `spec/` | Model and request specs, FactoryBot factories |
 | `docs/architecture.md` | Application architecture, diagrams, data model |
 | `docs/adr/` | Architecture Decision Records |
+| `Dockerfile` | Multi-stage production image, run as a non-root user |
+| `compose.yaml` | Local stack: PostgreSQL and Valkey; the `app` profile adds `migrate` and `web` |
+| `docker/postgres/init/` | Creates the app's non-superuser database role on first start |
+| `.env.example` | Every configuration variable; copy to the git-ignored `.env` |

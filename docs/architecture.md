@@ -200,19 +200,42 @@ Business rules are enforced in the model for clear errors and in the database fo
 - **Mass assignment:** `params.expect` accepts only named fields; clients cannot set `status`, `reference` or similar server-owned fields.
 - **Static analysis:** Brakeman and bundler-audit run in `bin/ci`.
 
+## Runtime and health checks
+
+Every process runs from one production image ([Dockerfile](../Dockerfile)), configured only by environment variables. [compose.yaml](../compose.yaml) runs it locally; ECS will run the same image in Milestone 4.
+
+| Service | Command | Lifecycle |
+|---|---|---|
+| `migrate` | `bin/rails db:prepare` | Runs once and exits. `web` starts only after it exits with status 0, so a failed migration stops the rollout. |
+| `web` | `bin/rails server` (Puma) | Long-running; the only service with a published port. |
+| `db`, `cache` | PostgreSQL 18, Valkey 9.1 | Long-running; reachable only inside the Compose network and on `127.0.0.1`. |
+
+### Health checks
+
+`/up` is a **liveness** check: it returns 200 once Rails has booted and does not touch the database or the cache. Container and load balancer health checks use it.
+
+It deliberately does not check dependencies. If it did, a short database outage would fail every task's health check at once, and the orchestrator would replace every healthy web process with new ones that fail the same check. A restart cannot fix a database outage, so liveness answers only "is this process working?".
+
+Dependency failures are reported per request instead:
+
+- A lost or exhausted database connection returns **503 `service_unavailable`** with `Retry-After: 5`, in the usual JSON error shape, and is reported through `Rails.error` so it reaches the logs and, later, alerting.
+- The connection pool reconnects by itself: when the database returns, requests succeed without restarting `web` (verified by stopping and starting the `db` container).
+
+Monitoring in Milestone 6 alerts on the 5xx rate and on database metrics, which is where a database outage should be detected.
+
 ## Code map
 
 | Path | Contents |
 |---|---|
 | `app/controllers/application_controller.rb` | Includes authentication and error rendering for every endpoint |
 | `app/controllers/concerns/authenticatable.rb` | Bearer key authentication, `allow_unauthenticated_access` |
-| `app/controllers/concerns/error_rendering.rb` | JSON error shape and exception mapping |
+| `app/controllers/concerns/error_rendering.rb` | JSON error shape and exception mapping, including 503 for database outages |
 | `app/controllers/api/v1/` | `merchants`, `api_keys` and `payments` controllers |
 | `app/models/` | `Merchant`, `ApiKey`, `Payment`, `Current` |
 | `app/serializers/` | Response field allow-lists |
 | `config/routes.rb` | The `/api/v1` namespace |
 | `db/migrate/`, `db/schema.rb` | Tables, indexes and constraints |
-| `spec/models/`, `spec/requests/` | 111 examples covering rules and HTTP behaviour |
+| `spec/models/`, `spec/requests/` | 115 examples covering rules and HTTP behaviour |
 
 ## Known limitations and next steps
 
